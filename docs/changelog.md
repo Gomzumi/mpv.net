@@ -1,5 +1,7 @@
 
 - The Japanese translation was updated. Thanks to the translators!
+- The Track submenu in the context menu is no longer empty when no file is loaded
+  or MediaInfo fails, and no longer lists the tracks of the previous file after stop.
 
 # v7.1.2.0 (2026-01-09)
 

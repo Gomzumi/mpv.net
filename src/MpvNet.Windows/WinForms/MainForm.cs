@@ -345,6 +345,10 @@ public partial class MainForm : Form
                     menuItem.IsChecked = Player.Edition == track.ID;
                     trackMenuItem.Items.Add(menuItem);
                 }
+
+                // without any child the item has no submenu and does nothing when clicked
+                if (!trackMenuItem.HasItems)
+                    trackMenuItem.Items.Add(new WpfControls.MenuItem() { Header = _("No tracks available"), IsEnabled = false });
             }
         }
 

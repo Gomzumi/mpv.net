@@ -630,10 +630,28 @@ public class MainPlayer : MpvClient
         lock (MediaTracksLock)
         {
             if (App.MediaInfo && !path.Contains("://") && !path.Contains(@"\\.\pipe\") && File.Exists(path))
-                MediaTracks = GetMediaInfoTracks(path);
+                MediaTracks = GetMediaInfoTracksOrFallback(path);
             else
                 MediaTracks = GetTracks();
         }
+    }
+
+    // MediaInfo can be missing or unable to read a file that mpv plays just fine
+    List<MediaTrack> GetMediaInfoTracksOrFallback(string path)
+    {
+        try
+        {
+            List<MediaTrack> tracks = GetMediaInfoTracks(path);
+
+            if (tracks.Any(track => track.Type is "v" or "a" or "s"))
+                return tracks;
+        }
+        catch (Exception ex)
+        {
+            Terminal.WriteError("MediaInfo failed, using track info from mpv." + BR + ex.Message);
+        }
+
+        return GetTracks();
     }
 
     public List<StringPair> AudioDevices {
@@ -678,13 +696,15 @@ public class MainPlayer : MpvClient
 
     public void UpdateExternalTracks()
     { 
-        int trackListTrackCount = GetPropertyInt("track-list/count");
-        int editionCount = GetPropertyInt("edition-list/count");
-        int count = MediaTracks.Where(i => i.Type != "g").Count();
-
         lock (MediaTracksLock)
         {
-            if (count != (trackListTrackCount + editionCount))
+            int trackListTrackCount = GetPropertyInt("track-list/count");
+            int editionCount = GetPropertyInt("edition-list/count");
+            int count = MediaTracks.Where(i => i.Type != "g").Count();
+
+            if (trackListTrackCount == 0)
+                MediaTracks = []; // nothing is loaded, drop the tracks of the previous file
+            else if (count != (trackListTrackCount + editionCount))
             {
                 MediaTracks = MediaTracks.Where(i => !i.External).ToList();
                 MediaTracks.AddRange(GetTracks(false));
